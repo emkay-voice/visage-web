@@ -20,6 +20,8 @@ Everything we change in visage goes upstream as a pull request. When upstream re
 
 - OscillateLabsLLC/ovos-gui-visage#53 – the clock and dates in the configured language
 - OscillateLabsLLC/ovos-gui-visage#54 – face expressions over the bus
+- OscillateLabsLLC/ovos-gui-visage#55 – the web build reads its config from the page's query (`?face=mark1&captions=on&motion=cut`)
+- OscillateLabsLLC/ovos-gui-visage#56 – face and window `get`/`set` answered on `.response`, for a control panel page
 
 ## License
 
