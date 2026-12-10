@@ -1,0 +1,87 @@
+# Builds ovos-gui-visage's web build from build.json: the upstream commit, with
+# the upstream pull requests listed in "carry" merged on top, and publishes it
+# as a release. Nothing here changes visage itself.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths: [build.json, .github/workflows/build.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: recipe
+      - name: Read build.json
+        id: recipe
+        run: |
+          j=recipe/build.json
+          echo "upstream=$(jq -r .upstream $j)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version $j)" >> "$GITHUB_OUTPUT"
+          echo "base=$(jq -r .base $j)" >> "$GITHUB_OUTPUT"
+          echo "flutter=$(jq -r .flutter $j)" >> "$GITHUB_OUTPUT"
+          echo "carry=$(jq -r '.carry | map(tostring) | join(" ")' $j)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.recipe.outputs.upstream }}
+          ref: ${{ steps.recipe.outputs.base }}
+          path: visage
+          fetch-depth: 0
+      - name: Merge the carried pull requests
+        working-directory: visage
+        run: |
+          git config user.name "emkay-voice"
+          git config user.email "emkay-voice@users.noreply.github.com"
+          for pr in ${{ steps.recipe.outputs.carry }}; do
+            git fetch -q origin "pull/$pr/head:pr-$pr"
+            git merge --no-edit -q "pr-$pr" || { echo "::error::upstream PR #$pr does not merge on the base"; exit 1; }
+            echo "- #$pr $(git log -1 --format=%H pr-$pr)" >> ../carried.txt
+          done
+          touch ../carried.txt
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ steps.recipe.outputs.flutter }}
+          channel: stable
+          cache: true
+      - name: Build
+        working-directory: visage
+        run: |
+          flutter pub get
+          flutter test
+          flutter build web --release
+      - name: Package
+        id: pack
+        run: |
+          tag="${{ steps.recipe.outputs.version }}-emkay.${{ github.run_number }}"
+          cd visage/build/web
+          {
+            echo "ovos-gui-visage web build $tag"
+            echo "https://github.com/${{ steps.recipe.outputs.upstream }}/tree/${{ steps.recipe.outputs.base }}"
+            echo "Apache-2.0. Upstream pull requests merged on top:"
+            cat "$GITHUB_WORKSPACE/carried.txt"
+          } > SOURCE
+          # the face picker, which upstream's sidecar serves as /faces.html
+          cp "$GITHUB_WORKSPACE/visage/docs/face-palettes.html" faces.html
+          tar -czf "$GITHUB_WORKSPACE/ovos-gui-visage-web.tar.gz" .
+          cd "$GITHUB_WORKSPACE"
+          sha256sum ovos-gui-visage-web.tar.gz > ovos-gui-visage-web.tar.gz.sha256
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "ovos-gui-visage ${{ steps.recipe.outputs.version }} (\`${{ steps.recipe.outputs.base }}\`) with these upstream pull requests merged:"
+            echo
+            sed "s|- #\([0-9]*\) |- ${{ steps.recipe.outputs.upstream }}#\1 |" carried.txt
+          } > notes.md
+          gh release create "${{ steps.pack.outputs.tag }}" -R "$GITHUB_REPOSITORY" \
+            --title "${{ steps.pack.outputs.tag }}" --notes-file notes.md \
+            ovos-gui-visage-web.tar.gz ovos-gui-visage-web.tar.gz.sha256
