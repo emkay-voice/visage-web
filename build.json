@@ -1,12 +1,9 @@
 {
   "upstream": "OscillateLabsLLC/ovos-gui-visage",
-  "version": "2.5.0",
-  "base": "a3d0253c2dc9bd3a62ed990739abab3ce78814fe",
+  "version": "2.7.0",
+  "base": "2fca8dc6b0d076a1b187eee0bd1fc35c06318a47",
   "flutter": "3.47.4",
   "carry": [
-    53,
-    54,
-    55,
-    56
+    54
   ]
 }
