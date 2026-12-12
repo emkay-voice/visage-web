@@ -18,7 +18,7 @@ Everything we change in visage goes upstream as a pull request. When upstream re
 
 ## Carried now
 
-- OscillateLabsLLC/ovos-gui-visage#54 – face expressions over the bus
+Nothing. The base is upstream's `main` just after 2.8.0, with OscillateLabsLLC/ovos-gui-visage#60 (live-stream position) merged; 2.8.1 will be the first release with it.
 
 ## License
 
