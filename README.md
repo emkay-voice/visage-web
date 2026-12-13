@@ -20,6 +20,10 @@ Everything we change in visage goes upstream as a pull request. When upstream re
 
 Nothing. The base is upstream's `main` just after 2.8.0, with OscillateLabsLLC/ovos-gui-visage#60 (live-stream position) merged; 2.8.1 will be the first release with it.
 
+## Questions and ideas
+
+Ask, share an idea or show what you made in [Emkay's discussions](https://github.com/orgs/emkay-voice/discussions) – reading needs no account. Something that doesn't work goes in this repo's [issues](https://github.com/emkay-voice/visage-web/issues).
+
 ## License
 
 Apache-2.0, like ovos-gui-visage. The build is visage's work, by Oscillate Labs and its contributors.
